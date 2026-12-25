@@ -1,0 +1,51 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Build unsigned IPA
+        run: |
+          chmod +x ios/build_ipa.sh
+          bash ios/build_ipa.sh
+
+      - name: Verify IPA
+        run: |
+          ls -lh ios/WiseInlines.ipa
+          unzip -l ios/WiseInlines.ipa | head -30
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiseInlines-ipa
+          path: ios/WiseInlines.ipa
+          retention-days: 30
+
+      - name: Create Release with IPA
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-v${{ github.run_number }}
+          name: WiseInlines IPA v${{ github.run_number }}
+          body: |
+            自动构建的未签名 iOS 安装包（WiseInlines.ipa）。
+            安装方式：使用 Sideloadly / AltStore 以你的 Apple ID 重签安装到 iPhone。
+            首次打开 App 后输入电脑局域网地址（如 http://192.168.1.100:3000）。
+          files: ios/WiseInlines.ipa
+          draft: false
+          prerelease: false

@@ -1,0 +1,23 @@
+name: WiseInlines
+options:
+  bundleIdPrefix: com.wiseinlines
+  deploymentTarget:
+    iOS: "13.0"
+targets:
+  WiseInlines:
+    type: application
+    platform: iOS
+    sources:
+      - path: WiseInlines
+        excludes:
+          - Info.plist
+    info:
+      path: WiseInlines/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.wiseinlines.local
+        PRODUCT_NAME: WiseInlines
+        INFOPLIST_FILE: WiseInlines/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
