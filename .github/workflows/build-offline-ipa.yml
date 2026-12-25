@@ -1,0 +1,40 @@
+name: Build Offline iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-offline:
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build offline IPA
+        run: |
+          chmod +x ios_offline/build_offline_ipa.sh
+          bash ios_offline/build_offline_ipa.sh
+
+      - name: Upload IPA artifact (store)
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiseInlinesOffline-ipa
+          path: ios_offline/WiseInlines.ipa
+          compression-level: 0
+          retention-days: 14
+
+      - name: Create Offline Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: offline-v${{ github.run_number }}
+          name: WiseInlines 离线版 IPA v${{ github.run_number }}
+          body: |
+            内置完整游戏/教材资源与 Node.js 本地服务运行时的离线 IPA（约 300 MB）。
+            无需电脑运行服务端，iPhone 本机运行。
+            安装：用 Sideloadly / AltStore 以你的 Apple ID 签名安装到 iPhone。
+          files: ios_offline/WiseInlines.ipa
+          draft: false
+          prerelease: false
