@@ -149,10 +149,7 @@ class RootViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
                 loadPlaceholder("初始化数据目录失败。")
                 return
             }
-            guard let webappDir = Bundle.main.resourceURL?.appendingPathComponent("webapp", isDirectory: true)?.path else {
-                loadPlaceholder("未找到内置资源目录。")
-                return
-            }
+            let webappDir = Bundle.main.resourceURL!.appendingPathComponent("webapp", isDirectory: true).path
             nodeStarted = true
             setenv("WISE_DATA_DIR", dataPath, 1)
             setenv("PORT", "\(port)", 1)
@@ -160,10 +157,12 @@ class RootViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
             let scriptPath = (webappDir as NSString).appendingPathComponent("server.js")
 
             DispatchQueue.global(qos: .userInitiated).async {
-                var cArgs: [UnsafeMutablePointer<CChar>?] = ["node", scriptPath].map { strdup($0) }
-                cArgs.append(nil)
-                let argc = Int32(cArgs.count - 1)
-                _ = node_start(argc, &cArgs)
+                "node".withCString { arg0 in
+                    scriptPath.withCString { arg1 in
+                        var cArgs: [UnsafePointer<Int8>?] = [arg0, arg1, nil]
+                        _ = node_start(2, &cArgs)
+                    }
+                }
             }
         }
         waitForServerAndLoad()
