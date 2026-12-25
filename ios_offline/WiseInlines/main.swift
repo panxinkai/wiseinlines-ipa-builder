@@ -14,15 +14,21 @@ import NodeMobile
     }
 }
 
-class RootViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, UITextFieldDelegate {
+class RootViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     private let webView: WKWebView
-    private let topBar = UIView()
-    private let statusLabel = UILabel()
-    private let reloadButton = UIButton(type: .system)
-    private let spinner = UIActivityIndicatorView(style: .medium)
     private var nodeStarted = false
-    private var didLoadApp = false
     private let port = 3000
+
+    override var prefersStatusBarHidden: Bool { true }
+    override var prefersHomeIndicatorAutoHidden: Bool { true }
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
+    override var shouldAutorotate: Bool { true }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return .all
+        }
+        return [.portrait, .landscapeLeft, .landscapeRight]
+    }
 
     override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
         let cfg = WKWebViewConfiguration()
@@ -39,77 +45,39 @@ class RootViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
-
-        topBar.translatesAutoresizingMaskIntoConstraints = false
-        topBar.backgroundColor = UIColor.secondarySystemBackground
-        view.addSubview(topBar)
-
-        statusLabel.translatesAutoresizingMaskIntoConstraints = false
-        statusLabel.text = "离线模式 · 正在启动本地服务…"
-        statusLabel.font = UIFont.systemFont(ofSize: 13)
-        statusLabel.textColor = .secondaryLabel
-        topBar.addSubview(statusLabel)
-
-        spinner.translatesAutoresizingMaskIntoConstraints = false
-        spinner.hidesWhenStopped = true
-        topBar.addSubview(spinner)
-
-        reloadButton.translatesAutoresizingMaskIntoConstraints = false
-        reloadButton.setTitle("刷新", for: .normal)
-        reloadButton.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .medium)
-        reloadButton.addTarget(self, action: #selector(reloadTapped), for: .touchUpInside)
-        topBar.addSubview(reloadButton)
+        view.backgroundColor = .white
 
         webView.translatesAutoresizingMaskIntoConstraints = false
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        webView.allowsBackForwardNavigationGestures = true
+        webView.allowsBackForwardNavigationGestures = false
+        webView.scrollView.bounces = false
+        if #available(iOS 11.0, *) {
+            webView.scrollView.contentInsetAdjustmentBehavior = .never
+        }
+        additionalSafeAreaInsets = .zero
+        webView.backgroundColor = UIColor(red: 0.96, green: 0.97, blue: 1.0, alpha: 1.0)
+        webView.isOpaque = false
         view.addSubview(webView)
 
         NSLayoutConstraint.activate([
-            topBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            topBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            topBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            topBar.heightAnchor.constraint(equalToConstant: 40),
-
-            statusLabel.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 12),
-            statusLabel.centerYAnchor.constraint(equalTo: topBar.centerYAnchor),
-            statusLabel.trailingAnchor.constraint(lessThanOrEqualTo: spinner.leadingAnchor, constant: -8),
-
-            spinner.trailingAnchor.constraint(equalTo: reloadButton.leadingAnchor, constant: -6),
-            spinner.centerYAnchor.constraint(equalTo: topBar.centerYAnchor),
-            spinner.widthAnchor.constraint(equalToConstant: 20),
-
-            reloadButton.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -10),
-            reloadButton.centerYAnchor.constraint(equalTo: topBar.centerYAnchor),
-            reloadButton.widthAnchor.constraint(equalToConstant: 48),
-
-            webView.topAnchor.constraint(equalTo: topBar.bottomAnchor),
+            webView.topAnchor.constraint(equalTo: view.topAnchor),
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        loadPlaceholder("正在准备离线词库与本地 Node 服务，请稍候…")
+        loadPlaceholder("正在加载英语乐园离线资源…")
         startLocalServerAndLoad()
     }
 
     private func loadPlaceholder(_ message: String) {
         let html = """
-        <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-        <style>body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#f4f8ff;display:flex;align-items:center;justify-content:center;height:80vh;margin:0;color:#284269;text-align:center;padding:24px}
-        div{background:#fff;padding:24px;border-radius:18px;box-shadow:0 8px 24px rgba(30,60,120,.10);font-size:16px;line-height:1.7}</style></head><body><div>\(message)</div></body></html>
+        <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+        <style>html,body{margin:0;padding:0;background:#f4f8ff}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;color:#284269;text-align:center;padding:24px;box-sizing:border-box}
+        div{background:#fff;padding:28px 30px;border-radius:20px;box-shadow:0 8px 24px rgba(30,60,120,.10);font-size:18px;line-height:1.7}</style></head><body><div>\(message)</div></body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)
-    }
-
-    @objc private func reloadTapped() {
-        if didLoadApp {
-            webView.reload()
-        } else {
-            waitForServerAndLoad()
-        }
     }
 
     private func prepareDataDirectory() -> String? {
@@ -172,12 +140,10 @@ class RootViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
     }
 
     private func waitForServerAndLoad() {
-        spinner.startAnimating()
-        statusLabel.text = "离线模式 · 正在连接本地服务…"
         let url = URL(string: "http://127.0.0.1:\(port)/api/books/catalog")!
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var ok = false
-            for _ in 0..<100 {
+            for _ in 0..<200 {
                 if self == nil { return }
                 let group = DispatchGroup()
                 var success = false
@@ -197,43 +163,38 @@ class RootViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
             }
             DispatchQueue.main.async {
                 guard let self = self else { return }
-                self.spinner.stopAnimating()
                 if ok {
-                    self.statusLabel.text = "离线模式 · 已加载本机词库"
-                    self.didLoadApp = true
                     if let appURL = URL(string: "http://127.0.0.1:\(self.port)/") {
                         self.webView.load(URLRequest(url: appURL))
                     }
                 } else {
-                    self.statusLabel.text = "离线模式 · 服务启动超时，点刷新重试"
-                    self.loadPlaceholder("本地服务启动超时。\n请点右上角「刷新」重试。")
+                    self.loadPlaceholder("本地服务启动超时，点击屏幕重试")
+                    let tap = UITapGestureRecognizer(target: self, action: #selector(self.retryTapped))
+                    self.webView.isUserInteractionEnabled = true
+                    self.webView.addGestureRecognizer(tap)
                 }
             }
         }
     }
 
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        spinner.startAnimating()
+    @objc private func retryTapped() {
+        waitForServerAndLoad()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        spinner.stopAnimating()
-    }
-
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        spinner.stopAnimating()
+        // loaded
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        spinner.stopAnimating()
         let code = (error as NSError).code
         if code == NSURLErrorCancelled { return }
-        let alert = UIAlertController(title: "页面加载失败", message: error.localizedDescription, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "重试", style: .default) { [weak self] _ in
-            self?.webView.reload()
-        })
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        present(alert, animated: true)
+        // 静默自动重试，避免闪退感；用户也可下拉/重进恢复
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+            guard let self = self else { return }
+            if let u = URL(string: "http://127.0.0.1:\(self.port)/") {
+                self.webView.load(URLRequest(url: u))
+            }
+        }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
