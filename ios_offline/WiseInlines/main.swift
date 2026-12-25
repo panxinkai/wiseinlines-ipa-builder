@@ -157,12 +157,15 @@ class RootViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
             let scriptPath = (webappDir as NSString).appendingPathComponent("server.js")
 
             DispatchQueue.global(qos: .userInitiated).async {
-                "node".withCString { arg0 in
-                    scriptPath.withCString { arg1 in
-                        var cArgs: [UnsafePointer<Int8>?] = [arg0, arg1, nil]
-                        _ = node_start(2, &cArgs)
+                var cArgs: [UnsafeMutablePointer<Int8>?] = []
+                "node".withCString { p0 in
+                    if let s0 = strdup(p0) { cArgs.append(s0) }
+                    scriptPath.withCString { p1 in
+                        if let s1 = strdup(p1) { cArgs.append(s1) }
                     }
                 }
+                cArgs.append(nil)
+                _ = node_start(2, &cArgs)
             }
         }
         waitForServerAndLoad()
